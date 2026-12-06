@@ -1,0 +1,650 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FedDental3D-ICL: Federated In-Context Prompt Selection for Multi-modal 3D Dental Imaging</title>
+<meta name="description" content="FedDental3D-ICL: a theoretical framework for privacy-preserving federated prompt selection across dental clinics. Published at ODIN 2025 (MICCAI), Springer LNCS 16473. Iowa State University COM S 4590X (Security and Privacy in Cloud Computing) final project.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{
+  --ink:#1b1d22; --muted:#5d6370; --line:#e4e6eb; --bg:#ffffff; --soft:#f6f7f9;
+  --cardinal:#C8102E; --gold:#F1BE48; --gold-soft:#fdf5e1;
+  --gan:#4477AA; --vae:#228833; --trans:#CC6677; --diff:#A0A4AB;
+  --radius:14px;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;font-family:Inter,system-ui,-apple-system,sans-serif;color:var(--ink);background:var(--bg);line-height:1.6;font-size:16.5px}
+a{color:var(--cardinal);text-decoration:none}
+a:hover{text-decoration:underline}
+.wrap{max-width:1060px;margin:0 auto;padding:0 22px}
+
+/* top nav */
+nav.top{position:sticky;top:0;z-index:50;background:rgba(255,255,255,.92);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+nav.top .wrap{display:flex;align-items:center;gap:22px;height:56px;overflow-x:auto;white-space:nowrap}
+nav.top .brand{font-weight:800;letter-spacing:-.01em;color:var(--ink)}
+nav.top .brand span{color:var(--cardinal)}
+nav.top a.l{color:var(--muted);font-size:14px;font-weight:500}
+nav.top a.l.on{color:var(--cardinal)}
+
+/* hero */
+header.hero{padding:26px 0 24px;text-align:center;background:linear-gradient(180deg,#fff 0%,#fbfbfc 100%)}
+.ribbons{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin-bottom:22px}
+.rib{display:inline-flex;align-items:center;gap:8px;padding:6px 14px;border-radius:999px;font-size:13.5px;font-weight:600;border:1px solid var(--line);background:#fff}
+.rib.accept{background:var(--cardinal);color:#fff;border-color:var(--cardinal)}
+.rib.isu{background:var(--gold-soft);border-color:var(--gold);color:#6b4d00}
+.rib{white-space:nowrap}
+.rib .tag{background:#6b4d00;color:#fff;border-radius:999px;padding:2px 9px;font-size:11.5px;letter-spacing:.04em;text-transform:uppercase;margin-left:-8px}
+.rib .dot{width:8px;height:8px;border-radius:50%;background:currentColor}
+
+.ribbons{gap:12px;margin-bottom:18px;flex-wrap:nowrap}
+.rib{position:relative;overflow:hidden;white-space:nowrap;gap:10px;padding:9px 10px 9px 16px;font-size:15px;font-weight:700;border:0;border-radius:999px;animation:pop .7s cubic-bezier(.2,1.4,.4,1) both}
+.rib .ico{font-size:18px;line-height:1}
+.rib .pct{border-radius:999px;padding:3px 11px;font-size:12px;letter-spacing:.05em;text-transform:uppercase;font-weight:800}
+.rib.accept{background:linear-gradient(135deg,#e0193a,#9b0c24);color:#fff;box-shadow:0 8px 24px rgba(200,16,46,.35)}
+.rib.accept .pct{background:#fff;color:#C8102E}
+.rib.isu{background:linear-gradient(135deg,#ffd76a,#F1BE48);color:#3d2a00;box-shadow:0 8px 24px rgba(241,190,72,.45);animation-delay:.15s}
+.rib.isu .pct{background:#3d2a00;color:#ffd76a}
+.rib:hover{transform:translateY(-2px)}
+@keyframes pop{from{opacity:0;transform:scale(.8) translateY(8px)}to{opacity:1;transform:none}}
+@media (max-width:760px){.ribbons{flex-wrap:wrap}.rib{font-size:13.5px}}
+h1{font-size:clamp(30px,4.6vw,48px);line-height:1.12;letter-spacing:-.025em;margin:0 auto 10px;max-width:900px;font-weight:800}
+h1 .acr{color:var(--cardinal)}
+.sub{font-size:clamp(17px,2.1vw,21px);color:var(--muted);max-width:820px;margin:0 auto 22px;font-weight:500}
+.authors{font-size:18px;font-weight:600}
+.authors sup{color:var(--muted);font-weight:500}
+.affil{color:var(--muted);font-size:15px;margin-top:2px}
+.btns{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin:24px 0 8px}
+.btn{display:inline-flex;align-items:center;gap:8px;padding:10px 18px;border-radius:10px;background:var(--ink);color:#fff;font-weight:600;font-size:14.5px;border:0;cursor:pointer;font-family:inherit}
+.btn:hover{text-decoration:none;background:#000}
+.btn.ghost{background:#fff;color:var(--ink);border:1px solid var(--line)}
+.btn.ghost:hover{background:var(--soft)}
+
+/* acceptance highlight */
+.accept-card{margin:22px auto 0;max-width:880px;display:grid;grid-template-columns:auto 1fr;gap:28px;align-items:center;text-align:left;
+  background:#fff;border:1px solid var(--line);border-radius:18px;padding:24px 28px;box-shadow:0 8px 30px rgba(200,16,46,.07)}
+.rate{position:relative;width:150px;height:150px}
+.rate svg{width:150px;height:150px;transform:rotate(-90deg)}
+.rate .num{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.rate .num b{font-size:34px;font-weight:800;color:var(--cardinal);letter-spacing:-.02em;line-height:1}
+.rate .num small{font-size:12px;color:var(--muted);margin-top:4px;font-weight:600;text-transform:uppercase;letter-spacing:.06em}
+.accept-card h3{margin:0 0 6px;font-size:21px;letter-spacing:-.01em}
+.accept-card p{margin:0;color:var(--muted)}
+.waffle{display:grid;grid-template-columns:repeat(26,1fr);gap:3px;margin-top:0;max-width:420px}
+.waffle i{aspect-ratio:1;border-radius:2px;background:#e9ebef}
+.waffle i.a{background:var(--cardinal)}
+.waffle-legend{font-size:12.5px;color:var(--muted);margin-top:6px;display:flex;gap:14px}
+.waffle-legend span::before{content:"";display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:5px;vertical-align:-1px;background:#e9ebef}
+.waffle-legend span.a::before{background:var(--cardinal)}
+
+/* stats strip */
+.stats{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;margin:22px 0 0}
+.stat{background:var(--soft);border-radius:12px;padding:16px 12px;text-align:center}
+.stat b{display:block;font-size:28px;font-weight:800;letter-spacing:-.02em}
+.stat span{font-size:13px;color:var(--muted);font-weight:500}
+
+/* sections */
+section{scroll-margin-top:56px;padding:40px 0;border-top:1px solid var(--line)}
+section.alt{background:var(--soft)}
+.kicker{font-size:12.5px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--cardinal);margin-bottom:6px}
+h2{font-size:clamp(24px,3vw,32px);letter-spacing:-.02em;margin:0 0 12px;line-height:1.2}
+.lead{font-size:18px;color:#3a3f48;max-width:820px}
+p{margin:0 0 14px}
+.muted{color:var(--muted)}
+.tldr{border-left:4px solid var(--cardinal);background:#fff;padding:16px 20px;border-radius:0 12px 12px 0;font-size:17.5px;box-shadow:0 1px 0 var(--line)}
+figure{margin:22px 0 0}
+figure img{width:100%;height:auto;border-radius:10px;border:1px solid var(--line);background:#fff;cursor:zoom-in}
+figcaption{font-size:14px;color:var(--muted);margin-top:8px}
+
+/* findings tabs */
+.ftabs{display:flex;gap:8px;flex-wrap:wrap;margin:22px 0 18px}
+.ftab{border:1px solid var(--line);background:#fff;border-radius:10px;padding:10px 14px;font:inherit;font-size:14.5px;font-weight:600;cursor:pointer;color:var(--muted);text-align:left}
+.ftab small{display:block;font-weight:500;font-size:12px;color:#8a909b}
+.ftab.on{border-color:var(--cardinal);color:var(--ink);box-shadow:inset 0 -3px 0 var(--cardinal)}
+.panel{display:none;background:#fff;border:1px solid var(--line);border-radius:var(--radius);padding:24px}
+.panel.on{display:grid;grid-template-columns:1fr 1.25fr;gap:28px;align-items:start}
+.panel h3{margin:0 0 8px;font-size:21px;letter-spacing:-.01em}
+.insight{background:var(--gold-soft);border:1px solid #f0dca6;border-radius:10px;padding:12px 14px;font-size:15px;margin-top:12px}
+.insight b{color:#6b4d00}
+.ctrl{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.seg button{border:0;background:#fff;padding:8px 13px;font:inherit;font-size:13.5px;font-weight:600;color:var(--muted);cursor:pointer}
+.seg button+button{border-left:1px solid var(--line)}
+.seg button.on{background:var(--ink);color:#fff}
+select{font:inherit;font-size:14px;padding:7px 10px;border-radius:9px;border:1px solid var(--line);background:#fff}
+.chart svg{width:100%;height:auto;display:block}
+.chart text{font-family:Inter,sans-serif}
+.note{font-size:12.5px;color:var(--muted);margin-top:8px}
+.range{width:100%;accent-color:var(--cardinal)}
+.ticks{display:flex;justify-content:space-between;font-size:12.5px;color:var(--muted);font-family:'JetBrains Mono',monospace}
+.epsbox{display:flex;gap:12px;margin:12px 0}
+.epsbox div{flex:1;background:var(--soft);border-radius:10px;padding:10px 12px}
+.epsbox b{font-size:22px;display:block;letter-spacing:-.01em}
+.epsbox span{font-size:12px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.05em}
+.legend{display:flex;flex-wrap:wrap;gap:12px;font-size:13px;color:var(--muted);margin-top:6px}
+.legend span::before{content:"";display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px;background:var(--c)}
+
+/* method cards */
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:20px}
+.card{background:#fff;border:1px solid var(--line);border-radius:var(--radius);padding:20px}
+.card h4{margin:0 0 6px;font-size:16.5px}
+.card p{font-size:15px;color:#3a3f48;margin:0}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.chip{font-size:12.5px;padding:3px 9px;border-radius:999px;background:var(--soft);border:1px solid var(--line);font-weight:500}
+.formula{font-family:'JetBrains Mono',monospace;font-size:13.5px;background:var(--soft);padding:8px 10px;border-radius:8px;margin-top:10px;color:#2a2e36}
+
+/* table */
+.tablewrap{overflow-x:auto;margin-top:16px;background:#fff;border:1px solid var(--line);border-radius:var(--radius)}
+table{border-collapse:collapse;width:100%;font-size:14px;font-variant-numeric:tabular-nums}
+th,td{padding:9px 12px;text-align:right;border-bottom:1px solid var(--line);white-space:nowrap}
+th{font-size:12.5px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);background:#fafbfc;cursor:pointer;user-select:none}
+th:hover{color:var(--ink)}
+th:first-child,td:first-child,th:nth-child(2),td:nth-child(2){text-align:left}
+tr.dim td{color:#a4a9b2}
+td.best{background:#e6f4ea;font-weight:700}
+tr:hover td{background:#fbf3f4}
+.mdot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:7px;vertical-align:0}
+
+/* gallery */
+.gtabs{display:flex;gap:6px;flex-wrap:wrap;margin-top:18px}
+.gtabs button{border:1px solid var(--line);background:#fff;border-radius:999px;padding:7px 14px;font:inherit;font-size:13.5px;font-weight:600;color:var(--muted);cursor:pointer}
+.gtabs button.on{background:var(--cardinal);border-color:var(--cardinal);color:#fff}
+
+/* checklist */
+.check{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:18px}
+.check label{display:flex;gap:12px;align-items:flex-start;background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px 14px;cursor:pointer;font-size:15px}
+.check input{accent-color:var(--cardinal);width:18px;height:18px;margin-top:2px;flex:none}
+.check label.done{border-color:#bfe3c9;background:#f3fbf5}
+.progress{height:8px;background:#e9ebef;border-radius:99px;margin-top:14px;overflow:hidden}
+.progress i{display:block;height:100%;width:0;background:var(--cardinal);transition:width .3s}
+
+/* course */
+.course{display:grid;grid-template-columns:1.1fr 1fr;gap:24px;align-items:center}
+.course .badge{background:linear-gradient(135deg,var(--cardinal),#8f0b21);color:#fff;border-radius:18px;padding:28px}
+.course .badge .k{font-size:12.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--gold);font-weight:700}
+.course .badge h3{margin:6px 0 8px;font-size:26px;letter-spacing:-.01em}
+.course .badge p{color:#ffe7ea;margin:0}
+.course ul{margin:0;padding-left:18px}
+.course li{margin-bottom:6px}
+
+pre.bib{background:#14161a;color:#e8e9ec;border-radius:12px;padding:18px;overflow-x:auto;font-family:'JetBrains Mono',monospace;font-size:13px;line-height:1.55;margin:14px 0 0;position:relative}
+.copy{position:absolute;top:10px;right:10px;background:#2b2f36;color:#fff;border:0;border-radius:7px;padding:5px 10px;font:inherit;font-size:12px;cursor:pointer}
+
+.team{display:flex;gap:56px;justify-content:center;flex-wrap:wrap;margin-top:26px}
+.member{text-align:center;width:220px}
+.member a{color:var(--ink);text-decoration:none}
+.member img{width:170px;height:170px;border-radius:50%;display:block;margin:0 auto 14px;box-shadow:0 0 0 4px #fff,0 0 0 6px var(--gold),0 10px 28px rgba(0,0,0,.12);transition:transform .25s}
+.member a:hover img{transform:translateY(-4px) scale(1.03)}
+.member .nm{font-weight:700;font-size:18px}
+.member .af{color:var(--muted);font-size:14px}
+footer{padding:30px 0 50px;color:var(--muted);font-size:14px;border-top:1px solid var(--line);text-align:center}
+
+/* lightbox */
+#lb{position:fixed;inset:0;background:rgba(12,13,16,.86);display:none;align-items:center;justify-content:center;z-index:100;padding:24px;cursor:zoom-out}
+#lb img{max-width:100%;max-height:100%;border-radius:8px;background:#fff}
+#lb.on{display:flex}
+
+.tip{position:fixed;pointer-events:none;background:#14161a;color:#fff;font-size:12.5px;padding:6px 9px;border-radius:7px;opacity:0;transition:opacity .12s;z-index:90;white-space:nowrap}
+
+.reveal{opacity:0;transform:translateY(14px);transition:opacity .6s ease,transform .6s ease}
+.reveal.in{opacity:1;transform:none}
+
+@media (max-width:860px){
+  .panel.on{grid-template-columns:1fr}
+  .grid3{grid-template-columns:1fr}
+  .stats{grid-template-columns:repeat(2,1fr)}
+  .check{grid-template-columns:1fr}
+  .course{grid-template-columns:1fr}
+  .accept-card{grid-template-columns:1fr;justify-items:center;text-align:center}
+  .waffle{margin-left:auto;margin-right:auto}
+  .waffle-legend{justify-content:center}
+}
+</style>
+<style>
+.ribbons{flex-wrap:wrap}
+@media (max-width:760px){.rib{white-space:normal;flex-wrap:wrap;justify-content:center;text-align:center;max-width:100%}.btns{padding:0 4px}}
+html,body{overflow-x:hidden}
+.rib.pub{background:linear-gradient(135deg,#e0193a,#9b0c24);color:#fff;box-shadow:0 8px 24px rgba(200,16,46,.35)}
+.rib.pub .pct{background:#fff;color:#C8102E}
+/* round stepper */
+.flow{background:#fff;border:1px solid var(--line);border-radius:var(--radius);padding:20px;margin-top:22px}
+.flow svg{width:100%;height:auto;display:block}
+.flow .node rect{transition:fill .35s,stroke .35s}
+.flow .pkt{transition:opacity .35s}
+.steps{display:flex;gap:6px;flex-wrap:wrap;margin-top:14px;align-items:center}
+.steps button.s{border:1px solid var(--line);background:#fff;border-radius:999px;padding:6px 12px;font:inherit;font-size:13px;font-weight:600;color:var(--muted);cursor:pointer}
+.steps button.s.on{background:var(--cardinal);border-color:var(--cardinal);color:#fff}
+.steps .play{margin-left:auto}
+.stepnote{margin-top:12px;font-size:15.5px;min-height:48px}
+.stepnote b{color:var(--cardinal)}
+/* component cards */
+.grid4{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-top:20px}
+.comp{background:#fff;border:1px solid var(--line);border-radius:var(--radius);padding:18px;cursor:pointer;transition:border-color .2s,transform .2s;text-align:left;font:inherit;color:inherit}
+.comp:hover{transform:translateY(-2px)}
+.comp.on{border-color:var(--cardinal);box-shadow:inset 0 -3px 0 var(--cardinal)}
+.comp .ab{font-family:'JetBrains Mono',monospace;font-weight:700;color:var(--cardinal);font-size:15px}
+.comp h4{margin:4px 0 6px;font-size:15.5px}
+.comp p{font-size:14px;color:#3a3f48;margin:0}
+.compdetail{background:#fff;border:1px solid var(--line);border-radius:var(--radius);padding:20px 22px;margin-top:14px}
+.compdetail h3{margin:0 0 8px;font-size:19px}
+.compdetail ol{margin:8px 0 0;padding-left:20px;font-size:15px}
+.compdetail li{margin-bottom:4px}
+/* sliders */
+.sl{margin:10px 0 4px}
+.sl label{display:flex;justify-content:space-between;font-size:14px;font-weight:600}
+.sl label output{font-family:'JetBrains Mono',monospace;color:var(--cardinal)}
+.verdict{border-radius:10px;padding:10px 12px;font-size:15px;margin-top:10px;font-weight:600}
+.verdict.ok{background:#e6f4ea;color:#1d6b35}
+.verdict.no{background:#fde8eb;color:#9b0c24}
+.dots{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}
+.dots i{width:16px;height:16px;border-radius:50%;background:#4477AA;transition:background .25s}
+.dots i.b{background:var(--cardinal)}
+.big{font-size:30px;font-weight:800;letter-spacing:-.02em}
+/* theorem explorer */
+.tfilter{display:flex;gap:6px;flex-wrap:wrap;margin-top:18px}
+.tfilter button{border:1px solid var(--line);background:#fff;border-radius:999px;padding:6px 13px;font:inherit;font-size:13.5px;font-weight:600;color:var(--muted);cursor:pointer}
+.tfilter button.on{background:var(--ink);border-color:var(--ink);color:#fff}
+.thms{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
+.thm{background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px 14px;cursor:pointer}
+.thm .h{display:flex;justify-content:space-between;gap:10px;font-weight:700;font-size:15px}
+.thm .h small{font-weight:600;color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:.05em;white-space:nowrap}
+.thm .b{display:none;margin-top:8px;font-size:14.5px;color:#3a3f48}
+.thm.open{border-color:var(--cardinal)}
+.thm.open .b{display:block}
+.limits{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:18px}
+@media (max-width:860px){.grid4{grid-template-columns:1fr 1fr}.thms,.limits{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+
+<nav class="top"><div class="wrap">
+  <a class="brand" href="#top">FedDental<span>3D</span>-ICL</a>
+  <a class="l" href="#tldr">Overview</a>
+  <a class="l" href="#framework">Framework</a>
+  <a class="l" href="#try">Try the theory</a>
+  <a class="l" href="#theorems">Theorems</a>
+  <a class="l" href="#limits">Scope</a>
+  <a class="l" href="#course">COM S 4590X</a>
+  <a class="l" href="#team">Team</a>
+  <a class="l" href="#cite">Cite</a>
+</div></nav>
+
+<header class="hero" id="top">
+  <div class="wrap">
+    <div class="ribbons">
+      <span class="rib pub"><span class="ico">&#128216;</span><span>Published &middot; ODIN @ MICCAI 2025</span><span class="pct">LNCS 16473</span></span>
+      <span class="rib isu"><span class="ico">&#127891;</span><span>COM S 4590X: Security and Privacy in Cloud Computing</span><span class="pct">ISU Final Project</span></span>
+    </div>
+    <h1><span class="acr">FedDental3D-ICL</span>: Federated In-Context Prompt Selection for Multi-modal 3D Dental Imaging</h1>
+    <p class="sub">Dental clinics share encrypted prompt rankings, not patient scans or model weights.</p>
+    <div class="authors">Ushashi Bhattacharjee<sup>1</sup> &nbsp;&middot;&nbsp; Tirtho Roy<sup>2</sup></div>
+    <div class="affil"><sup>1</sup>Bioinformatics and Computational Biology &nbsp; <sup>2</sup>Department of Computer Science &nbsp;&middot;&nbsp; Iowa State University</div>
+    <div class="btns">
+      <a class="btn" href="https://doi.org/10.1007/978-3-032-20711-1_8" target="_blank" rel="noopener">&#128196; Paper (Springer)</a>
+      <a class="btn ghost" href="https://openreview.net/forum?id=FM7kKzzEcT" target="_blank" rel="noopener">OpenReview</a>
+      <a class="btn ghost" href="#cite">BibTeX</a>
+    </div>
+    <div class="stats reveal">
+      <div class="stat"><b data-count="4">0</b><span>algorithmic components</span></div>
+      <div class="stat"><b data-count="11">0</b><span>theorems</span></div>
+      <div class="stat"><b data-count="3">0</b><span>algorithms</span></div>
+      <div class="stat"><b>3</b><span>modalities: X-ray, CBCT, notes</span></div>
+      <div class="stat"><b>f &lt; K/3</b><span>Byzantine clients tolerated</span></div>
+    </div>
+  </div>
+</header>
+
+<section id="tldr">
+  <div class="wrap">
+    <div class="kicker">Overview</div>
+    <h2>Can dental clinics learn together without sharing patient data?</h2>
+    <p class="lead">Each clinic keeps its X-rays, CBCT scans and notes. A shared, frozen vision-language model stays fixed. Clinics only rank candidate prompts on their own data and send the encrypted rankings to a server.</p>
+    <div class="tldr"><b>TL;DR.</b> A theoretical framework for federated prompt selection with convergence at rate O(1/&radic;T), communication that grows with the prompt pool instead of the model size, tolerance of up to a third Byzantine clients, and (&epsilon;, &delta;)-differential privacy.</div>
+
+    <div class="flow reveal">
+      <div class="kicker" style="margin-bottom:2px">Interactive</div>
+      <b>Step through one round of federated prompt selection (Algorithm 2)</b>
+      <svg id="flowSvg" viewBox="0 0 760 300"></svg>
+      <div class="steps" id="steps">
+        <button class="s on" data-i="0">1 &middot; Sample clients</button>
+        <button class="s" data-i="1">2 &middot; Score prompts locally</button>
+        <button class="s" data-i="2">3 &middot; Rank and encrypt</button>
+        <button class="s" data-i="3">4 &middot; Filter Byzantine clients</button>
+        <button class="s" data-i="4">5 &middot; Aggregate with privacy</button>
+        <button class="btn ghost play" id="playBtn" type="button">&#9654; Play</button>
+      </div>
+      <div class="stepnote" id="stepNote"></div>
+    </div>
+
+    <figure class="reveal">
+      <img src="static/img/fig1_architecture.png" alt="FedDental3D-ICL system architecture: clients score prompts on local dental images, send encrypted prompt rankings, and a server aggregates them">
+      <figcaption><b>Figure 1.</b> FedDental3D-ICL system architecture: dental clinics send encrypted prompt rankings to a secure aggregation server.</figcaption>
+    </figure>
+  </div>
+</section>
+
+<section id="framework" class="alt">
+  <div class="wrap">
+    <div class="kicker">Framework</div>
+    <h2>Four components</h2>
+    <p class="lead">Click a component to see what it does and how it works.</p>
+    <div class="grid4" id="comps">
+      <button class="comp on" data-i="0" type="button"><div class="ab">MMPS</div><h4>Multi-Modal Prompt Space</h4><p>One embedding space for X-ray, CBCT and text prompts.</p></button>
+      <button class="comp" data-i="1" type="button"><div class="ab">CMPA</div><h4>Cross-Modal Prompt Alignment</h4><p>Keeps image and text prompts consistent.</p></button>
+      <button class="comp" data-i="2" type="button"><div class="ab">HMMO</div><h4>Hierarchical Optimization</h4><p>Clients rank prompts; the server optimizes the mixture.</p></button>
+      <button class="comp" data-i="3" type="button"><div class="ab">BRCMA</div><h4>Byzantine-Resilient Aggregation</h4><p>Robust, private aggregation of the rankings.</p></button>
+    </div>
+    <div class="compdetail" id="compDetail"></div>
+  </div>
+</section>
+
+<section id="try">
+  <div class="wrap">
+    <div class="kicker">Interactive</div>
+    <h2>Try the theory</h2>
+    <p class="lead">Each panel evaluates a result from the paper. Move the sliders to see what the bound says.</p>
+    <div class="ftabs" role="tablist">
+      <button class="ftab on" data-p="q1">Communication<small>Theorem 8</small></button>
+      <button class="ftab" data-p="q2">Byzantine clients<small>Theorems 4 and 6</small></button>
+      <button class="ftab" data-p="q3">Privacy budget<small>Theorems 9 and 10</small></button>
+      <button class="ftab" data-p="q4">Convergence<small>Theorem 11</small></button>
+    </div>
+
+    <div class="panel on" id="q1">
+      <div>
+        <h3>Rankings are far smaller than gradients</h3>
+        <p class="muted">A gradient update sends one number per model parameter (d). A ranking of the prompt pool P needs about |P| log<sub>2</sub>|P| bits per client.</p>
+        <div class="sl"><label>Clients K <output id="kOut"></output></label><input class="range" type="range" id="kSl" min="2" max="100" value="10"></div>
+        <div class="sl"><label>Prompt pool |P| <output id="pOut"></output></label><input class="range" type="range" id="pSl" min="3" max="14" value="8"></div>
+        <div class="sl"><label>Model parameters d <output id="dOut"></output></label><input class="range" type="range" id="dSl" min="6" max="11" value="9"></div>
+        <div class="insight"><b>Per round:</b> <span id="commTxt"></span></div>
+      </div>
+      <div>
+        <div class="chart" id="commChart"></div>
+        <div class="note">Illustration with the constants of the O(&middot;) terms set to 1 and gradients sent as 32-bit floats. The paper's example is d &asymp; 10<sup>9</sup>.</div>
+      </div>
+    </div>
+
+    <div class="panel" id="q2">
+      <div>
+        <h3>How many attackers can the server absorb?</h3>
+        <p class="muted">Theorem 4: convergence holds while fewer than a third of clients are Byzantine. Theorem 6: if attackers coordinate, the limit also depends on how alike the honest clients are (&rho;<sub>honest</sub>).</p>
+        <div class="sl"><label>Clients K <output id="bkOut"></output></label><input class="range" type="range" id="bkSl" min="3" max="60" value="21"></div>
+        <div class="sl"><label>Byzantine clients f <output id="bfOut"></output></label><input class="range" type="range" id="bfSl" min="0" max="30" value="4"></div>
+        <div class="sl"><label>Honest-client similarity &rho;<sub>honest</sub> <output id="brOut"></output></label><input class="range" type="range" id="brSl" min="5" max="100" value="60"></div>
+      </div>
+      <div>
+        <div class="dots" id="bDots"></div>
+        <div class="verdict" id="v4"></div>
+        <div class="verdict" id="v6"></div>
+        <div class="note">&rho;<sub>honest</sub> = min<sub>k</sub>&Vert;&nabla;L<sub>k</sub>(&theta;*)&Vert; / max<sub>k</sub>&Vert;&nabla;L<sub>k</sub>(&theta;*)&Vert;. Theorem 6 requires f &lt; min(K/3, K&middot;&rho;/(2+&rho;)).</div>
+      </div>
+    </div>
+
+    <div class="panel" id="q3">
+      <div>
+        <h3>How privacy cost adds up over rounds</h3>
+        <p class="muted">Each round spends a privacy budget &epsilon;<sub>t</sub>. Theorem 9 bounds the total after T rounds; Theorem 10 covers rankings that are correlated across rounds (&rho;).</p>
+        <div class="sl"><label>Budget per round &epsilon;<sub>t</sub> <output id="eOut"></output></label><input class="range" type="range" id="eSl" min="1" max="100" value="10"></div>
+        <div class="sl"><label>Rounds T <output id="tOut"></output></label><input class="range" type="range" id="tSl" min="1" max="100" value="20"></div>
+        <div class="sl"><label>&delta; per round <output id="dlOut"></output></label><input class="range" type="range" id="dlSl" min="5" max="9" value="7"></div>
+        <div class="sl"><label>Correlation across rounds &rho; <output id="rOut"></output></label><input class="range" type="range" id="rSl" min="0" max="90" value="30"></div>
+        <div class="epsbox"><div><span>&epsilon; total, Thm 9</span><b id="e9"></b></div><div><span>&epsilon; total, Thm 10</span><b id="e10"></b></div></div>
+        <div class="note" id="dTxt"></div>
+      </div>
+      <div>
+        <div class="chart" id="privChart"></div>
+        <div class="note">Curves evaluate Eq. 22 and Eq. 24 as printed in the paper, with natural logarithms and the same &epsilon;<sub>t</sub> in every round.</div>
+      </div>
+    </div>
+
+    <div class="panel" id="q4">
+      <div>
+        <h3>What slows convergence down</h3>
+        <p class="muted">Theorem 11 bounds the error after T rounds by four terms: the base rate, gradient noise averaged over K clients, data heterogeneity across clinics (&zeta;<sup>2</sup>) and Byzantine clients (f).</p>
+        <div class="sl"><label>Clients K <output id="ckOut"></output></label><input class="range" type="range" id="ckSl" min="2" max="100" value="10"></div>
+        <div class="sl"><label>Gradient noise &sigma;<sup>2</sup> <output id="csOut"></output></label><input class="range" type="range" id="csSl" min="0" max="50" value="10"></div>
+        <div class="sl"><label>Heterogeneity &zeta;<sup>2</sup> <output id="czOut"></output></label><input class="range" type="range" id="czSl" min="0" max="50" value="5"></div>
+        <div class="sl"><label>Byzantine clients f <output id="cfOut"></output></label><input class="range" type="range" id="cfSl" min="0" max="30" value="2"></div>
+        <div class="insight" id="convTxt"></div>
+      </div>
+      <div>
+        <div class="chart" id="convChart"></div>
+        <div class="legend"><span style="--c:#4477AA">C<sub>1</sub>/&radic;T</span><span style="--c:#228833">C<sub>2</sub>&sigma;&sup2;/(KT)</span><span style="--c:#CCBB44">C<sub>3</sub>&zeta;&sup2;/T</span><span style="--c:#CC6677">C<sub>4</sub>f/T</span></div>
+        <div class="note">Illustration with C<sub>1</sub> = C<sub>2</sub> = C<sub>3</sub> = C<sub>4</sub> = 1. Bars show each term's share of the bound at the chosen T.</div>
+        <div class="sl"><label>Rounds T <output id="ctOut"></output></label><input class="range" type="range" id="ctSl" min="1" max="4" step="0.1" value="2"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="theorems" class="alt">
+  <div class="wrap">
+    <div class="kicker">Results</div>
+    <h2>Eleven theorems at a glance</h2>
+    <p class="lead">Filter by topic and click a theorem to read it in plain words.</p>
+    <div class="tfilter" id="tfilter">
+      <button class="on" data-t="all">All</button><button data-t="Embedding">Embedding</button><button data-t="Alignment">Alignment</button><button data-t="Convergence">Convergence</button><button data-t="Byzantine">Byzantine</button><button data-t="Privacy">Privacy</button><button data-t="Communication">Communication</button>
+    </div>
+    <div class="thms" id="thms"></div>
+  </div>
+</section>
+
+<section id="limits">
+  <div class="wrap">
+    <div class="kicker">Scope</div>
+    <h2>What the paper does and does not show</h2>
+    <div class="limits">
+      <div class="card"><h4>Shown</h4><p>Mathematical foundations for federated prompt selection over 2D X-rays, 3D CBCT volumes and clinical notes: three algorithms and eleven theorems on convergence, communication, Byzantine tolerance and differential privacy.</p></div>
+      <div class="card"><h4>Not yet shown</h4><p>No implementation or experiments. The privacy guarantees are not audited against dental privacy regulations. The authors are working with dental institutions in South Asia to collect CBCT scans, panoramic X-rays, intraoral photographs and clinical notes for a first benchmark.</p></div>
+    </div>
+  </div>
+</section>
+
+<section id="course" class="alt">
+  <div class="wrap course">
+    <div class="badge reveal">
+      <div class="k">Iowa State University</div>
+      <h3>COM S 4590X: Security and Privacy in Cloud Computing</h3>
+      <div style="color:var(--gold);font-weight:600;margin:-4px 0 8px">Department of Computer Science</div>
+      <p>A course project turned published paper.</p>
+    </div>
+    <div class="stats" style="grid-template-columns:repeat(3,1fr);margin:0"><div class="stat"><b>LNCS</b><span>Springer, vol. 16473</span></div><div class="stat"><b>76&ndash;88</b><span>pages</span></div><div class="stat"><b>ODIN</b><span>at MICCAI 2025, Daejeon</span></div></div>
+  </div>
+</section>
+
+<section id="team">
+  <div class="wrap" style="text-align:center">
+    <div class="kicker">Team</div>
+    <h2>The authors</h2>
+    <div class="team">
+      <div class="member"><a href="https://www.linkedin.com/in/ushashi-bhattacharjee/" target="_blank" rel="noopener"><img src="static/img/team/Ushashi.png" alt="Ushashi Bhattacharjee"><div class="nm">Ushashi Bhattacharjee</div></a><div class="af">Iowa State University</div></div>
+      <div class="member"><a href="https://www.linkedin.com/in/tirtho-roy-apon/" target="_blank" rel="noopener"><img src="static/img/team/Tirtho.png" alt="Tirtho Roy"><div class="nm">Tirtho Roy</div></a><div class="af">Iowa State University</div></div>
+    </div>
+    <h3 style="margin:44px 0 0;font-size:21px">Acknowledgement</h3>
+    <div class="team">
+      <div class="member" style="width:380px;max-width:100%"><a href="https://www.cs.iastate.edu/people/wensheng-zhang" target="_blank" rel="noopener"><img src="static/img/team/Zhang.jpg" alt="Dr. Wensheng Zhang"><div class="nm">Dr. Wensheng Zhang</div></a><div class="af">Associate Professor of Computer Science,<br>Iowa State University</div></div>
+    </div>
+    <p class="lead" style="margin:20px auto 0">We thank Dr. Wensheng Zhang for guidance and support. This research originated as a COM S 4590X (Security and Privacy in Cloud Computing) final project at Iowa State University. We also thank the Translational AI Center at Iowa State University for its encouragement and support.</p>
+  </div>
+</section>
+
+<section id="cite" class="alt">
+  <div class="wrap">
+    <div class="kicker">Citation</div>
+    <h2>BibTeX</h2>
+<pre class="bib" id="bib"><button class="copy" id="copyBtn">Copy</button>@inproceedings{bhattacharjee2026feddental3d,
+  title     = {Federated In-Context Prompt Selection for Multi-modal 3D Dental
+               Imaging: A Theoretical Framework with Privacy-Preserving Guarantees},
+  author    = {Bhattacharjee, Ushashi and Roy, Tirtho},
+  booktitle = {Oral and Dental Image Analysis (ODIN 2025)},
+  series    = {Lecture Notes in Computer Science},
+  volume    = {16473},
+  pages     = {76--88},
+  publisher = {Springer Nature Switzerland},
+  year      = {2026},
+  doi       = {10.1007/978-3-032-20711-1_8}
+}</pre>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">FedDental3D-ICL &middot; Ushashi Bhattacharjee and Tirtho Roy &middot; Iowa State University &middot; COM S 4590X: Security and Privacy in Cloud Computing</div>
+</footer>
+
+<div id="lb"><img alt=""></div>
+<div class="tip" id="tip"></div>
+<script>
+const tip=document.getElementById('tip');
+function showTip(e,t){tip.innerHTML=t;tip.style.opacity=1;tip.style.left=(e.clientX+12)+'px';tip.style.top=(e.clientY-30)+'px'}
+function hideTip(){tip.style.opacity=0}
+function bindTips(root){root.querySelectorAll('[data-tip]').forEach(el=>{el.addEventListener('mousemove',e=>showTip(e,el.dataset.tip));el.addEventListener('mouseleave',hideTip)})}
+function countUp(el){const n=+el.dataset.count;let t0=null;function s(ts){if(!t0)t0=ts;const p=Math.min((ts-t0)/1100,1);el.textContent=Math.round(n*(1-Math.pow(1-p,3)));if(p<1)requestAnimationFrame(s)}requestAnimationFrame(s)}
+const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in');e.target.querySelectorAll('[data-count]').forEach(countUp);io.unobserve(e.target)}}),{threshold:.2});
+document.querySelectorAll('.reveal').forEach(el=>io.observe(el));
+const fmt=(v,d=2)=>v>=1e5||v<1e-3&&v>0?v.toExponential(1).replace('e+','e'):v.toFixed(d);
+const SUP=n=>String(n).replace(/[-0-9]/g,c=>'⁻⁰¹²³⁴⁵⁶⁷⁸⁹'['-0123456789'.indexOf(c)]);
+function human(bits){const u=['bits','KB','MB','GB','TB','PB'];let b=bits,i=0;if(b>=8*1024){b/=8;i=1;while(b>=1024&&i<u.length-1){b/=1024;i++}}return b.toFixed(b<10?1:0)+' '+u[i]}
+
+/* ---------- round stepper ---------- */
+const STEP=[
+ ['Sample clients','The server picks a subset of clinics for this round. Each clinic joins with probability p<sub>m</sub>, so no clinic has to be online every round.'],
+ ['Score prompts locally','Each selected clinic runs the frozen vision-language model with every candidate prompt on its own images and notes and scores the answers. Patient data never leaves the clinic.'],
+ ['Rank and encrypt','Each clinic sorts the prompts by score and sends only the encrypted ranking and a few alignment statistics, about |P| log |P| bits instead of a full gradient.'],
+ ['Filter Byzantine clients','The server checks each ranking against the others and drops clinics whose rankings are inconsistent. This works while fewer than a third of clinics are malicious.'],
+ ['Aggregate with privacy','The server combines the remaining rankings with a median-based estimator, selects prompts with the exponential mechanism, adds calibrated Gaussian noise, and updates the global prompt mixture.']];
+function drawFlow(i){
+  const clin=[{y:20,n:'Clinic A',sel:true,bad:false},{y:92,n:'Clinic B',sel:true,bad:false},{y:164,n:'Clinic C',sel:false,bad:false},{y:236,n:'Clinic D',sel:true,bad:true}];
+  let s='';
+  s+=`<rect x="500" y="40" width="240" height="220" rx="14" fill="#fdf5e1" stroke="${i>=3?'#C8102E':'#F1BE48'}" stroke-width="${i>=3?2.5:1.5}"/>`;
+  s+=`<text x="620" y="68" text-anchor="middle" font-size="15" font-weight="800" fill="#3d2a00">Server</text>`;
+  const sv=[['Consistency check',3],['Median + DP noise',4],['Prompt mixture &theta;',4]];
+  sv.forEach(([t,k],j)=>{const on=i>=k;s+=`<rect x="525" y="${88+j*54}" width="190" height="40" rx="9" fill="${on?'#fff':'#fbf3dc'}" stroke="${on?'#C8102E':'#e7d3a0'}"/><text x="620" y="${113+j*54}" text-anchor="middle" font-size="13" font-weight="600" fill="${on?'#1b1d22':'#a08a55'}">${t}</text>`});
+  clin.forEach((c,j)=>{const active=i===0?c.sel:c.sel;const dim=!c.sel;
+    s+=`<g class="node${i>=0&&c.sel?' on':''}"><rect x="20" y="${c.y}" width="150" height="48" rx="10" fill="${dim?'#f1f2f4':'#fff'}" stroke="${dim?'#d9dce1':(i===3&&c.bad?'#C8102E':'#4477AA')}" stroke-width="${c.sel?2:1}"/>`;
+    s+=`<text x="95" y="${c.y+20}" text-anchor="middle" font-size="13.5" font-weight="700" fill="${dim?'#a4a9b2':'#1b1d22'}">${c.n}</text>`;
+    s+=`<text x="95" y="${c.y+37}" text-anchor="middle" font-size="11" fill="#5d6370">${dim?'not sampled':(i>=1?(c.bad&&i>=2?'sends a fake ranking':'X-ray &middot; CBCT &middot; notes'):'sampled')}</text></g>`;
+    if(c.sel&&i>=1){s+=`<rect x="190" y="${c.y+8}" width="120" height="32" rx="8" fill="${i>=2?'#eef3fa':'#f6f7f9'}" stroke="#cdd8e8"/><text x="250" y="${c.y+29}" text-anchor="middle" font-size="12" fill="#1b1d22">${i>=2?'&#128274; ranking':'score prompts'}</text>`}
+    if(c.sel&&i>=2){const blocked=c.bad&&i>=3;
+      s+=`<line x1="310" y1="${c.y+24}" x2="500" y2="${110+(j-1.5)*20}" stroke="${blocked?'#C8102E':'#4477AA'}" stroke-width="2" stroke-dasharray="${blocked?'4 4':'0'}" opacity="${blocked?.6:.8}"/>`;
+      if(blocked)s+=`<text x="${400}" y="${(c.y+24+110+(j-1.5)*20)/2-6}" text-anchor="middle" font-size="16" fill="#C8102E" font-weight="800">&#10005;</text>`}
+  });
+  document.getElementById('flowSvg').innerHTML=s;
+  document.querySelectorAll('#steps .s').forEach(b=>b.classList.toggle('on',+b.dataset.i===i));
+  document.getElementById('stepNote').innerHTML=`<b>Step ${i+1}. ${STEP[i][0]}.</b> ${STEP[i][1]}`;
+}
+let cur=0,timer=null;
+document.querySelectorAll('#steps .s').forEach(b=>b.addEventListener('click',()=>{stop();cur=+b.dataset.i;drawFlow(cur)}));
+function stop(){clearInterval(timer);timer=null;document.getElementById('playBtn').innerHTML='&#9654; Play'}
+document.getElementById('playBtn').addEventListener('click',()=>{if(timer){stop();return}
+  document.getElementById('playBtn').innerHTML='&#10074;&#10074; Pause';timer=setInterval(()=>{cur=(cur+1)%5;drawFlow(cur)},2600)});
+drawFlow(0);
+
+/* ---------- components ---------- */
+const COMP=[
+ ['Multi-Modal Prompt Space (MMPS)','Visual prompts for 2D and 3D tooth images, text prompts for clinical descriptions and prompts for 3D volumes are each embedded into the same d-dimensional space and then fused into one representation (Algorithm 1).',['Learn an embedding for each modality with a contrastive loss.','Fuse the three embeddings with a learned layer F(z<sub>v</sub>, z<sub>t</sub>, z<sub>3D</sub>) = ReLU(W<sub>1</sub>[z<sub>v</sub>; z<sub>t</sub>; z<sub>3D</sub>] + b<sub>1</sub>).','Theorem 1: the fused space can approximate any target prompt combination; Corollary 1: small changes in a prompt cause small changes in its embedding.']],
+ ['Cross-Modal Prompt Alignment (CMPA)','Image and text prompts that describe the same finding should end up close together. CMPA maximizes their mutual information through the InfoNCE lower bound with a cosine-similarity critic.',['Pair visual and textual prompt embeddings.','Train with the InfoNCE contrastive objective at temperature &tau;.','Theorem 2: bounds how sensitive the alignment loss is to the choice of &tau;.']],
+ ['Hierarchical Multi-Modal Optimization (HMMO)','A two-level problem. Clinics evaluate prompts on local data and send rankings (lower level); the server optimizes the global prompt mixture (upper level) (Algorithm 2).',['Sample clients with participation probability p<sub>m</sub>.','Each client scores every candidate prompt with the frozen model and ranks them.','Clients send encrypted rankings and alignment statistics; the server aggregates them with BRCMA.','Theorem 3: convergence at rate O(1/&radic;T) under smoothness and bounded gradient variance.']],
+ ['Byzantine-Resilient Cross-Modal Aggregation (BRCMA)','Aggregates the rankings so that malicious clinics cannot steer the result and individual records stay private (Algorithm 3).',['Select prompts with the exponential mechanism, p(p) &prop; exp(&epsilon;&middot;q(D,p) / 2&Delta;q).','Drop clients whose rankings are inconsistent with the rest.','Combine the remaining rankings with a median-based estimator and add calibrated Gaussian noise.','Theorems 4-6: convergence with f &lt; K/3 Byzantine clients and (&epsilon;, &delta;)-differential privacy for prompt selection.']]];
+function drawComp(i){const c=COMP[i];document.getElementById('compDetail').innerHTML=`<h3>${c[0]}</h3><p style="margin:0">${c[1]}</p><ol>${c[2].map(x=>`<li>${x}</li>`).join('')}</ol>`;
+  document.querySelectorAll('.comp').forEach(b=>b.classList.toggle('on',+b.dataset.i===i))}
+document.querySelectorAll('.comp').forEach(b=>b.addEventListener('click',()=>drawComp(+b.dataset.i)));drawComp(0);
+
+/* ---------- tabs ---------- */
+document.querySelectorAll('.ftab').forEach(b=>b.addEventListener('click',()=>{
+  document.querySelectorAll('.ftab').forEach(x=>x.classList.toggle('on',x===b));
+  document.querySelectorAll('.panel').forEach(p=>p.classList.toggle('on',p.id===b.dataset.p))}));
+const $=id=>document.getElementById(id);
+
+/* ---------- Q1 communication ---------- */
+function drawComm(){const K=+$('kSl').value,P=2**+$('pSl').value,d=10**+$('dSl').value;
+  $('kOut').textContent=K;$('pOut').textContent=P.toLocaleString();$('dOut').textContent='10'+SUP($('dSl').value);
+  const ours=K*P*Math.log2(P),fl=K*d*32,ratio=fl/ours;
+  $('commTxt').innerHTML=`rankings ${human(ours)}, gradients ${human(fl)}: about <b>${ratio>=1e3?(ratio/10**Math.floor(Math.log10(ratio))).toFixed(1)+' &times; 10'+SUP(Math.floor(Math.log10(ratio))):Math.round(ratio).toLocaleString()} times</b> less traffic.`;
+  const W=560,H=220,L=150,R=80,T=20,lo=0,hi=Math.ceil(Math.log10(fl))+1,x=v=>L+(Math.log10(v)-lo)/(hi-lo)*(W-L-R);
+  let s=`<svg viewBox="0 0 ${W} ${H}">`;
+  for(let k=lo;k<=hi;k+=2){s+=`<line x1="${x(10**k)}" x2="${x(10**k)}" y1="${T}" y2="${H-30}" stroke="#eef0f3"/><text x="${x(10**k)}" y="${H-12}" font-size="11" fill="#8a909b" text-anchor="middle">10${SUP(k)}</text>`}
+  [['Prompt rankings',ours,'#228833'],['Gradient updates',fl,'#CC6677']].forEach(([k,v,c],i)=>{const y=T+20+i*70;
+    s+=`<text x="${L-10}" y="${y+22}" font-size="13" font-weight="600" text-anchor="end">${k}</text><rect x="${L}" y="${y}" height="34" rx="6" width="${Math.max(x(v)-L,3)}" fill="${c}" opacity=".9" data-tip="${k}: ${human(v)} per round"/><text x="${x(v)+6}" y="${y+22}" font-size="12.5" font-weight="700">${human(v)}</text>`});
+  s+=`<text x="${(L+W-R)/2}" y="${H}" font-size="11" fill="#5d6370" text-anchor="middle">bits per round, log scale</text></svg>`;$('commChart').innerHTML=s;bindTips($('commChart'))}
+['kSl','pSl','dSl'].forEach(i=>$(i).addEventListener('input',drawComm));drawComm();
+
+/* ---------- Q2 Byzantine ---------- */
+function drawByz(){const K=+$('bkSl').value;$('bfSl').max=K;let f=Math.min(+$('bfSl').value,K);const r=+$('brSl').value/100;
+  $('bkOut').textContent=K;$('bfOut').textContent=f;$('brOut').textContent=r.toFixed(2);
+  $('bDots').innerHTML=Array.from({length:K},(_,i)=>`<i class="${i<f?'b':''}" title="${i<f?'Byzantine':'honest'}"></i>`).join('');
+  const lim4=K/3,lim6=Math.min(K/3,K*r/(2+r)),max4=Math.ceil(lim4)-1,max6=Math.max(Math.ceil(lim6)-1,0);
+  const ok4=f<lim4,ok6=f<lim6;
+  $('v4').className='verdict '+(ok4?'ok':'no');$('v4').innerHTML=`Theorem 4 (independent attackers): ${ok4?'&#10003; converges':'&#10005; no guarantee'}. Up to ${max4} of ${K} tolerated.`;
+  $('v6').className='verdict '+(ok6?'ok':'no');$('v6').innerHTML=`Theorem 6 (coordinated attackers): ${ok6?'&#10003; converges':'&#10005; no guarantee'}. Up to ${max6} of ${K} tolerated at &rho; = ${r.toFixed(2)}.`}
+['bkSl','bfSl','brSl'].forEach(i=>$(i).addEventListener('input',drawByz));drawByz();
+
+/* ---------- Q3 privacy ---------- */
+function e9(e,T,dt){const dT=T*dt;return T*e+Math.sqrt(2*T*Math.log(1/dT))*T*e*e}
+function e10(e,T,dt,r){const dT=T*dt;return T*e+Math.sqrt(2*T*Math.log(1/dT))*Math.sqrt(T*e*e*(1+r))}
+function drawPriv(){const e=+$('eSl').value/100,T=+$('tSl').value,dt=10**-$('dlSl').value,r=+$('rSl').value/100;
+  $('eOut').textContent=e.toFixed(2);$('tOut').textContent=T;$('dlOut').textContent='10'+SUP(-$('dlSl').value);$('rOut').textContent=r.toFixed(2);
+  $('e9').textContent=e9(e,T,dt).toFixed(2);$('e10').textContent=e10(e,T,dt,r).toFixed(2);
+  $('dTxt').innerHTML=`&delta; total: ${(T*dt).toExponential(1)} (Thm 9), &le; ${(T*dt*(1+r*T)).toExponential(1)} (Thm 10).`;
+  const W=560,H=300,L=50,R=20,Tp=16,B=40,Tm=100;let ymax=0;const pts9=[],pts10=[];
+  for(let t=1;t<=Tm;t++){const a=e9(e,t,dt),b=e10(e,t,dt,r);pts9.push(a);pts10.push(b);ymax=Math.max(ymax,a,b)}
+  ymax=ymax*1.05||1;const x=t=>L+(t-1)/(Tm-1)*(W-L-R),y=v=>Tp+(1-v/ymax)*(H-Tp-B);
+  let s=`<svg viewBox="0 0 ${W} ${H}">`;
+  for(let k=0;k<=4;k++){const v=ymax*k/4;s+=`<line x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" stroke="#eef0f3"/><text x="${L-6}" y="${y(v)+4}" font-size="11" fill="#8a909b" text-anchor="end">${fmt(v,1)}</text>`}
+  [1,25,50,75,100].forEach(t=>{s+=`<text x="${x(t)}" y="${H-B+16}" font-size="11" fill="#8a909b" text-anchor="middle">${t}</text>`});
+  s+=`<text x="${(L+W-R)/2}" y="${H-4}" font-size="11.5" fill="#5d6370" text-anchor="middle">Rounds T</text>`;
+  [[pts9,'#CC6677','Theorem 9'],[pts10,'#4477AA','Theorem 10']].forEach(([p,c,n])=>{s+=`<polyline fill="none" stroke="${c}" stroke-width="2.5" points="${p.map((v,i)=>x(i+1)+','+y(v)).join(' ')}"/><text x="${W-R}" y="${y(p[Tm-1])-6}" font-size="12" font-weight="700" fill="${c}" text-anchor="end">${n}</text>`});
+  s+=`<line x1="${x(T)}" x2="${x(T)}" y1="${Tp}" y2="${H-B}" stroke="#1b1d22" stroke-dasharray="3 3"/><circle cx="${x(T)}" cy="${y(pts9[T-1])}" r="5" fill="#CC6677" data-tip="Thm 9 at T=${T}: ${pts9[T-1].toFixed(2)}"/><circle cx="${x(T)}" cy="${y(pts10[T-1])}" r="5" fill="#4477AA" data-tip="Thm 10 at T=${T}: ${pts10[T-1].toFixed(2)}"/></svg>`;
+  $('privChart').innerHTML=s;bindTips($('privChart'))}
+['eSl','tSl','dlSl','rSl'].forEach(i=>$(i).addEventListener('input',drawPriv));drawPriv();
+
+/* ---------- Q4 convergence ---------- */
+function drawConv(){const K=+$('ckSl').value,s2=+$('csSl').value,z2=+$('czSl').value,f=+$('cfSl').value,T=Math.round(10**+$('ctSl').value);
+  $('ckOut').textContent=K;$('csOut').textContent=s2;$('czOut').textContent=z2;$('cfOut').textContent=f;$('ctOut').textContent=T.toLocaleString();
+  const terms=[['base rate',1/Math.sqrt(T),'#4477AA'],['gradient noise',s2/(K*T),'#228833'],['heterogeneity',z2/T,'#CCBB44'],['Byzantine',f/T,'#CC6677']];
+  const tot=terms.reduce((a,b)=>a+b[1],0),dom=terms.reduce((a,b)=>b[1]>a[1]?b:a);
+  $('convTxt').innerHTML=`<b>Bound at T = ${T.toLocaleString()}:</b> ${tot.toFixed(3)}. Largest term: <b>${dom[0]}</b> (${Math.round(100*dom[1]/tot)}%). The 1/&radic;T term shrinks slowest, so it dominates for large T.`;
+  const W=560,H=260,L=20,R=20,Tp=20;let s=`<svg viewBox="0 0 ${W} ${H}">`;let x0=L;
+  terms.forEach(([n,v,c])=>{const w=(W-L-R)*v/tot;s+=`<rect x="${x0}" y="${Tp}" width="${Math.max(w,0)}" height="60" fill="${c}" opacity=".9" data-tip="${n}: ${v.toFixed(4)} (${Math.round(100*v/tot)}%)"/>`;x0+=w});
+  const Ts=[];for(let k=0;k<=40;k++)Ts.push(10**(k/10));const L2=50,B=36,top=110;
+  const vals=Ts.map(t=>terms.map(([n],j)=>[1/Math.sqrt(t),s2/(K*t),z2/t,f/t][j]));const ymax=Math.max(...vals.map(v=>v.reduce((a,b)=>a+b,0)));
+  const xx=t=>L2+Math.log10(t)/4*(W-L2-R),yy=v=>top+(1-v/ymax)*(H-top-B);
+  s+=`<line x1="${L2}" x2="${W-R}" y1="${H-B}" y2="${H-B}" stroke="#d9dce1"/>`;
+  [1,10,100,1000,10000].forEach(t=>{s+=`<text x="${xx(t)}" y="${H-B+15}" font-size="11" fill="#8a909b" text-anchor="middle">${t.toLocaleString()}</text>`});
+  s+=`<text x="${(L2+W-R)/2}" y="${H-3}" font-size="11.5" fill="#5d6370" text-anchor="middle">Rounds T (log scale); curve = total bound</text>`;
+  s+=`<polyline fill="none" stroke="#1b1d22" stroke-width="2.5" points="${Ts.map((t,i)=>xx(t)+','+yy(vals[i].reduce((a,b)=>a+b,0))).join(' ')}"/>`;
+  s+=`<line x1="${xx(T)}" x2="${xx(T)}" y1="${top}" y2="${H-B}" stroke="#C8102E" stroke-dasharray="3 3"/><circle cx="${xx(T)}" cy="${yy(tot)}" r="5" fill="#C8102E"/></svg>`;
+  $('convChart').innerHTML=s;bindTips($('convChart'))}
+['ckSl','csSl','czSl','cfSl','ctSl'].forEach(i=>$(i).addEventListener('input',drawConv));drawConv();
+
+/* ---------- theorems ---------- */
+const TH=[
+ [1,'Universal approximation for MMPS','Embedding','The fusion network can represent any target combination of visual, text and 3D prompts to any accuracy &epsilon;, using O(&epsilon;<sup>&minus;d</sup>) parameters.'],
+ [2,'Temperature sensitivity bounds','Alignment','The InfoNCE alignment loss changes smoothly with the temperature &tau;; its second derivative is at most C<sub>align</sub>/&tau;<sup>3</sup>.'],
+ [3,'HMMO convergence','Convergence','Federated prompt optimization reaches a stationary point at rate O(1/&radic;T), slowed by gradient noise and by clients that participate rarely (p<sub>min</sub>).'],
+ [4,'Byzantine resilience','Byzantine','With fewer than K/3 Byzantine clients, BRCMA still converges; attackers add a C<sub>f</sub>/T term to the bound.'],
+ [5,'PMMS privacy guarantee','Privacy','Selecting prompts with the exponential mechanism is (&epsilon;, &delta;)-differentially private with &epsilon; = (2&Delta;q/n)&middot;log|P| + &radic;(2 log(1/&delta;)/n).'],
+ [6,'Adaptive Byzantine resilience','Byzantine','When attackers coordinate, convergence needs f &lt; min(K/3, K&rho;/(2+&rho;)), where &rho; measures how alike the honest clients\' gradients are.'],
+ [7,'Optimal prompt pool size','Communication','A larger prompt pool lowers approximation error but costs more bandwidth; the best |P| balances C<sub>approx</sub>/|P|<sup>1/d</sup> against C<sub>comm</sub>|P| log|P| / B.'],
+ [8,'Communication complexity','Communication','Each round costs O(K log|P|) instead of O(K&middot;d) for gradient-based federated learning, because clients send rankings rather than parameters.'],
+ [9,'Composition-based privacy','Privacy','Over T rounds the privacy costs compose: &epsilon;<sub>total</sub> = &Sigma;&epsilon;<sub>t</sub> + &radic;(2T log(1/&delta;<sub>total</sub>)) &Sigma;&epsilon;<sub>t</sub><sup>2</sup> and &delta;<sub>total</sub> = &Sigma;&delta;<sub>t</sub>.'],
+ [10,'Correlated composition privacy','Privacy','If rankings are correlated across rounds by at most &rho;, the total budget grows with a factor (1+&rho;) on the squared terms and (1+&rho;T) on &delta;.'],
+ [11,'Global convergence rate','Convergence','The error after T rounds is at most C<sub>1</sub>/&radic;T + C<sub>2</sub>&sigma;<sup>2</sup>/(KT) + C<sub>3</sub>&zeta;<sup>2</sup>/T + C<sub>4</sub>f/T: base rate, noise averaged over K clients, heterogeneity and Byzantine clients.']];
+let tsel='all';
+function drawTh(){$('thms').innerHTML=TH.filter(t=>tsel==='all'||t[2]===tsel).map(t=>`<div class="thm"><div class="h"><span>Theorem ${t[0]}. ${t[1]}</span><small>${t[2]}</small></div><div class="b">${t[3]}</div></div>`).join('');
+  document.querySelectorAll('.thm').forEach(el=>el.addEventListener('click',()=>el.classList.toggle('open')))}
+document.querySelectorAll('#tfilter button').forEach(b=>b.addEventListener('click',()=>{tsel=b.dataset.t;document.querySelectorAll('#tfilter button').forEach(x=>x.classList.toggle('on',x===b));drawTh()}));drawTh();
+
+/* ---------- lightbox, copy, nav ---------- */
+const lb=$('lb');
+document.querySelectorAll('figure img').forEach(im=>im.addEventListener('click',()=>{lb.querySelector('img').src=im.src;lb.classList.add('on')}));
+lb.addEventListener('click',()=>lb.classList.remove('on'));
+document.addEventListener('keydown',e=>{if(e.key==='Escape')lb.classList.remove('on')});
+$('copyBtn').addEventListener('click',()=>{const t=$('bib').innerText.replace(/^Copy\s*/,'');navigator.clipboard.writeText(t);$('copyBtn').textContent='Copied';setTimeout(()=>$('copyBtn').textContent='Copy',1500)});
+const secs=[...document.querySelectorAll('section')],links=[...document.querySelectorAll('nav.top a.l')];
+addEventListener('scroll',()=>{let cur='';secs.forEach(s=>{if(scrollY>=s.offsetTop-80)cur=s.id});links.forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+cur))});
+</script>
+</body>
+</html>
